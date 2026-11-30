@@ -68,7 +68,9 @@ Install the runtime tools for your station’s receive and transmit paths.
 
 The [operator guide](docs/operator-quickstart.md) covers running the gateway, editing settings through the authenticated local web UI, applying changes, and checking live gateway status.
 
-For a new station, clone the repository, build both binaries, and create a private receive-only configuration.
+### Build and run
+
+For a new station, clone the repository, build the gateway (`bin/sparky`) and configuration UI (`bin/sparky-config`), and create a private receive-only configuration.
 
 ```sh
 git clone https://github.com/oorrwullie/sparky.git
