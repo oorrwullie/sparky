@@ -47,7 +47,15 @@ The name is a nod to **Sparky**, the radio operator Radar frequently talks to in
 
 ## Getting started
 
-Build with Go 1.22.4 or later, `pkg-config`, and the PortAudio development headers (`portaudio19-dev` on Debian and Ubuntu). The build needs PortAudio even for an MQTT-only station.
+### Dependencies
+
+All builds require [Go 1.22.4 or later](go.mod), Make, a C compiler, `pkg-config`, and the PortAudio development headers, including MQTT-only installations. On Debian or Ubuntu, install the native build tools with:
+
+```sh
+sudo apt install build-essential pkg-config portaudio19-dev
+```
+
+Install the runtime tools for your station’s receive and transmit paths.
 
 | Receive or transmit path | Runtime requirements |
 |---|---|
@@ -55,6 +63,10 @@ Build with Go 1.22.4 or later, `pkg-config`, and the PortAudio development heade
 | Sound-card receive | Radio audio input and `multimon-ng` |
 | OpenWebRX+ receive | OpenWebRX+ publishing decoded reports over MQTT |
 | Sound-card transmit | Radio audio interface and PortAudio playback, or `aplay` from `alsa-utils` when `transmitter.use-aplay` is enabled |
+
+## Operator quick start
+
+The [operator guide](docs/operator-quickstart.md) covers running the gateway, editing settings through the authenticated local web UI, applying changes, and checking live gateway status.
 
 For a new station, clone the repository, build both binaries, and create a private receive-only configuration.
 
@@ -79,7 +91,7 @@ Start Sparky from the directory containing its configuration.
 
 When a station transmits, look for its callsign in a `packet received: APRS:` line. If the channel is quiet, send a test beacon from your handheld and check for that callsign.
 
-For setup details, see the [operator quick start](docs/operator-quickstart.md) and [configuration reference](docs/configuration.md). If you’re new to packet radio, the [first APRS receiver guide](docs/learn/first-aprs-station.md) walks through decoding a packet with an RTL-SDR.
+For the available settings and defaults, see the [configuration reference](docs/configuration.md). If you’re new to packet radio, the [first APRS receiver guide](docs/learn/first-aprs-station.md) walks through decoding a packet with an RTL-SDR.
 
 ## Receiving APRS from OpenWebRX+
 
