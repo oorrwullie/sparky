@@ -106,7 +106,7 @@ openwebrx-mqtt:
   password: ""
 ```
 
-To run without a separate broker, point the OpenWebRX+ MQTT publisher at `127.0.0.1:1884` with SSL off. Sparky’s embedded broker accepts anonymous loopback connections from the same host. The following example also enables ADS-B forwarding. Omit the `map-flights` section for an APRS-only station.
+To remove Mosquitto from the APRS receive path, enable Sparky's embedded broker and point OpenWebRX+ at `127.0.0.1:1884` (SSL off; it is a same-machine connection):
 
 ```yaml
 openwebrx-mqtt:
@@ -122,6 +122,8 @@ map-flights:
   key: "YOUR_MAP_FLIGHTS_STATION_KEY"
   topic: openwebrx/ADSB
 ```
+
+The embedded broker accepts anonymous loopback connections. Omit the `map-flights` section for an APRS-only station.
 
 For continuous aircraft reports, enable background ADS-B decoding at 1090 MHz in OpenWebRX+. Sparky forwards reports with mode `ADSB` on the configured aircraft topic. It uses the station name and key to connect to map.flights over TLS. Disable any old bridge using the same station key to avoid competing connections.
 
