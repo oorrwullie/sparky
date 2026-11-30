@@ -8,7 +8,7 @@
 
 Sparky is a radio gateway written in Go for amateur radio operators. Its main job is to connect local APRS activity to the internet. APRS (Automatic Packet Reporting System) lets stations exchange short packets over the air, including positions, messages, and telemetry.
 
-Sparky began as an RTL-SDR APRS iGate, inspired by [Ionosphere](https://github.com/cceremuga/ionosphere).
+Sparky takes its name from the radio operator Radar calls in *M\*A\*S\*H*. The project began as an RTL-SDR APRS iGate, inspired by [Ionosphere](https://github.com/cceremuga/ionosphere).
 
 <img src="assets/sparky-gopher-mascot.png" alt="Sparky, the Go gopher wearing a radio headset" width="185" align="right">
 
