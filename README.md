@@ -22,6 +22,29 @@ Sparky can run an **ADS-B aircraft feed** alongside APRS. OpenWebRX+ decodes the
 
 The name is a nod to **Sparky**, the radio operator Radar frequently talks to in *M\*A\*S\*H*. He's the voice at the other end of the radio, helping messages get where they need to go. That's a fitting namesake for software that listens to radio traffic and routes it between the airwaves and connected services.
 
+## Current capabilities
+
+<p align="center">
+  <img src="assets/sparky-radio-command-center.png" alt="Sparky operating a radio command center with APRS and ADS-B displays" width="850">
+</p>
+
+### APRS
+- Receive APRS through an RTL-SDR with `rtl_fm` and `multimon-ng`, or from a sound-card audio input.
+- Receive decoded APRS reports from OpenWebRX+ over MQTT (instead of the local receive decoder).
+- Parse and deduplicate APRS packets, gate RF traffic to APRS-IS, and optionally gate eligible APRS-IS messages back to RF.
+- Digipeat using configurable path and alias rules; transmit AFSK1200 through sound-card audio.
+- Schedule RF and APRS-IS beacons, with optional aprs.fi verification and watchdog checks.
+
+### ADS-B and MQTT
+- Accept OpenWebRX+ MQTT reports using an external broker or an optional loopback-only embedded broker.
+- Forward OpenWebRX+ ADS-B reports to map.flights over MQTT, with forwarding diagnostics.
+
+**Scope:** ADS-B forwarding relies on OpenWebRX+ to decode aircraft reports; Sparky does not currently decode raw ADS-B samples itself. The embedded MQTT broker is provided for the local OpenWebRX+ integration, not as a general-purpose public broker. RF transmission currently uses a sound-card audio output and an external radio; native RF transmitter-module control is not yet implemented.
+
+### Administration and observability
+- Separate authenticated web configuration UI, with safe editing and optional fixed-target service restart.
+- Optional process health, readiness and Prometheus metrics, plus a read-only runtime snapshot in the UI. These are not proof of RF reception or remote delivery.
+
 ## Getting started
 
 Build with Go 1.22.4 or later, `pkg-config`, and the PortAudio development headers (`portaudio19-dev` on Debian and Ubuntu). The build needs PortAudio even for an MQTT-only station.
@@ -117,10 +140,6 @@ sudo journalctl -u sparky.service -f
 Restart the gateway after editing its configuration. For the bundled unit, run `sudo systemctl restart sparky.service`. See the [gateway installation and migration guide](docs/gateway-systemd-security.md).
 
 The authenticated configuration UI (`bin/sparky-config`) runs separately and defaults to loopback. To install its systemd unit, configure the password environment file and YAML permissions before running `make install-config-service`. Gateway restart from the UI requires explicit setup. The gateway also exposes optional health, readiness, and Prometheus metrics. See [UI deployment](docs/web-config-deployment.md) and [observability](docs/observability.md).
-
-<p align="center">
-  <img src="assets/sparky-radio-command-center.png" alt="Sparky operating a radio command center with APRS and ADS-B displays" width="850">
-</p>
 
 ## Documentation and contributing
 
