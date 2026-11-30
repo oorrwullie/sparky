@@ -6,9 +6,15 @@
 
 # Sparky
 
-Sparky is an APRS iGate and digipeater written in Go. It can receive packets from an RTL-SDR, a sound card connected to a radio, or OpenWebRX+ over MQTT. It gates packets to APRS-IS and can transmit 1200-baud AFSK through a sound card and an external radio. It can also forward aircraft reports decoded by OpenWebRX+ to map.flights.
+Sparky is a radio gateway written in Go for amateur radio operators. Its main job is to connect local APRS activity to the internet. APRS (Automatic Packet Reporting System) lets stations exchange short packets over the air, including positions, messages, and telemetry.
 
 <img src="assets/sparky-gopher-mascot.png" alt="Sparky, the Go gopher wearing a radio headset" width="185" align="right">
+
+For example, when a handheld sends a position beacon, a station running Sparky can hear it with an RTL-SDR or a radio connected to a sound card. Sparky can also take decoded packets from OpenWebRX+ over MQTT. As an **iGate**, it forwards eligible packets to the APRS Internet Service (APRS-IS), where services such as aprs.fi can pick them up. A receiver alone is enough to run this kind of station.
+
+With a sound-card output and a transmitting radio, Sparky can also serve as a **digipeater**. If the handheld’s packet path requests a repeat, Sparky can retransmit it so stations beyond the handheld’s range have a chance to hear it. The station can also send its own scheduled beacons and deliver eligible APRS-IS messages to stations it recently heard on the air.
+
+Sparky can run an **ADS-B aircraft feed** alongside APRS. OpenWebRX+ decodes the aircraft broadcasts and publishes reports over MQTT. Sparky forwards those reports to map.flights and logs how many it received and sent.
 
 ## Getting started
 
