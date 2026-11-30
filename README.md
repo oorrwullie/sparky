@@ -4,82 +4,51 @@
 
 [![Go CI](https://github.com/oorrwullie/sparky/actions/workflows/go.yml/badge.svg?branch=main)](https://github.com/oorrwullie/sparky/actions/workflows/go.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Sparky is an open-source radio data gateway written in Go. It receives, processes, and routes radio data between receivers, transmitters, and network services. Today it focuses on **APRS** and **ADS-B**, with room for additional protocols and hardware backends as the project evolves.
+# Sparky
 
-Sparky began as an RTL-SDR APRS iGate, inspired by [Ionosphere](https://github.com/cceremuga/ionosphere). Its current capabilities extend beyond an iGate.
-
-**Simple. Powerful. Fast.**
-
-New to radio? Visit [Welcome to the workbench](docs/learn/README.md). You can start with receive-only experiments and learn the radio fundamentals without installing Sparky or earning a license first.
-
-## Why Sparky?
+Sparky is an APRS iGate and digipeater written in Go. It can receive packets from an RTL-SDR, a sound card connected to a radio, or OpenWebRX+ over MQTT. It gates packets to APRS-IS and can transmit 1200-baud AFSK through a sound card and an external radio. It can also forward aircraft reports decoded by OpenWebRX+ to map.flights.
 
 <img src="assets/sparky-gopher-mascot.png" alt="Sparky, the Go gopher wearing a radio headset" width="185" align="right">
 
-The name is a nod to **Sparky**, the radio operator Radar frequently talks to in *M\*A\*S\*H*. He's the voice at the other end of the radio, helping messages get where they need to go. That's a fitting namesake for software that listens to radio traffic and routes it between the airwaves and connected services.
-
-## Current capabilities
-
-<p align="center">
-  <img src="assets/sparky-radio-command-center.png" alt="Sparky operating a radio command center with APRS and ADS-B displays" width="850">
-</p>
-
-### APRS
-- Receive APRS through an RTL-SDR with `rtl_fm` and `multimon-ng`, or from a sound-card audio input.
-- Receive decoded APRS reports from OpenWebRX+ over MQTT (instead of the local receive decoder).
-- Parse and deduplicate APRS packets, gate RF traffic to APRS-IS, and optionally gate eligible APRS-IS messages back to RF.
-- Digipeat using configurable path and alias rules; transmit AFSK1200 through sound-card audio.
-- Schedule RF and APRS-IS beacons, with optional aprs.fi verification and watchdog checks.
-
-### ADS-B and MQTT
-- Accept OpenWebRX+ MQTT reports using an external broker or an optional loopback-only embedded broker.
-- Forward OpenWebRX+ ADS-B reports to map.flights over MQTT, with forwarding diagnostics.
-
-**Scope:** ADS-B forwarding relies on OpenWebRX+ to decode aircraft reports; Sparky does not currently decode raw ADS-B samples itself. The embedded MQTT broker is provided for the local OpenWebRX+ integration, not as a general-purpose public broker. RF transmission currently uses a sound-card audio output and an external radio; native RF transmitter-module control is not yet implemented.
-
-### Administration and observability
-- Separate authenticated web configuration UI, with safe editing and optional fixed-target service restart.
-- Optional process health, readiness and Prometheus metrics, plus a read-only runtime snapshot in the UI. These are not proof of RF reception or remote delivery.
-
 ## Getting started
-Install prerequisites for your chosen backend, then build and configure Sparky. Start receive-only: review the example YAML and explicitly disable transmitter, digipeater and parent iGate before running a local listening experiment.
 
-### Dependencies
-**Build dependencies (all configurations):** `pkg-config` and the PortAudio development headers are required because the capture package currently imports PortAudio unconditionally, including for MQTT-only use. On Debian/Ubuntu, install `pkg-config` and `portaudio19-dev` before building.
+Build with Go 1.22.4 or later, `pkg-config`, and the PortAudio development headers (`portaudio19-dev` on Debian and Ubuntu). The build needs PortAudio even for an MQTT-only station.
 
-**Runtime dependencies (depending on backend):**
+| Receive or transmit path | Runtime requirements |
+|---|---|
+| RTL-SDR receive | RTL-SDR dongle, `rtl_fm`, and `multimon-ng` |
+| Sound-card receive | Radio audio input and `multimon-ng` |
+| OpenWebRX+ receive | OpenWebRX+ publishing decoded reports over MQTT |
+| Sound-card transmit | Radio audio interface and PortAudio playback, or `aplay` from `alsa-utils` when `transmitter.use-aplay` is enabled |
 
-* An RTL-SDR compatible device (for SDR reception).
-* [rtl_fm](http://osmocom.org/projects/sdr/wiki/rtl-sdr) (for SDR reception)
-* [multimon-ng](https://github.com/EliasOenal/multimon-ng) (for local audio decoding)
-* [alsa-utils](https://alsa-project.org/wiki/Main_Page) (`aplay`) when using the sound-card transmitter
+For a new station, clone the repository, build both binaries, and create a private receive-only configuration.
 
-**Go toolchain:** Go 1.22.4 or later (see `go.mod`).
+```sh
+git clone https://github.com/oorrwullie/sparky.git
+cd sparky
+make build
+make init-config
+```
 
-## Documentation and learning resources
+Choose your receive input in `bin/config.yml`. Keep RF transmission, digipeating, and the iGate disabled for the first reception test.
 
-- [Architecture and data flow](docs/architecture.md) — system, packet routing and administration diagrams.
-- [Engineering decisions](docs/engineering-decisions.md) — design choices, trade-offs and implementation evidence.
-- [Performance baseline](docs/performance-baseline.md) and [release acceptance checklist](docs/acceptance-testing.md) — reproducible measurement and validation.
+- **RTL-SDR** — Set `sdr.enabled` to `true`, set `sdr.frequency` to your local APRS frequency, and choose the dongle with `sdr.device` if you have more than one.
+- **Sound card** — Set `soundcard-capture-enabled` to `true`, tune the attached radio to your local APRS frequency, and select its audio input with `soundcard-input-name`.
+- **OpenWebRX+** — Enable MQTT input and use the same broker and topic as the publisher. See [Receiving APRS from OpenWebRX+](#receiving-aprs-from-openwebrx).
 
-- [Configuration reference](docs/configuration.md) · [Hardware compatibility](docs/hardware.md) · [Troubleshooting](docs/troubleshooting.md)
-- [Upgrading](docs/upgrade.md) · [Known limitations](docs/limitations.md) · [Changelog](CHANGELOG.md)
-- [Documentation index](docs/README.md) — installation, configuration, administration, and troubleshooting.
-- [Welcome to the workbench](docs/learn/README.md) — friendly introductions to radio, licensing, and hands-on projects, including building your own gateway without Sparky. You don't need a callsign to start learning.
+Start Sparky from the directory containing its configuration.
 
-## Operator quick start
+```sh
+(cd bin && ./sparky)
+```
 
-**New to Sparky?** Start with the [operator quick start](docs/operator-quickstart.md).
-It covers building the gateway, launching the separate authenticated
-configuration UI, saving and applying settings, enabling optional restart
-controls, and displaying live gateway status. The UI is local-only by default
-and no administrative restart permission is enabled automatically.
+When a station transmits, look for its callsign in a `packet received: APRS:` line. If the channel is quiet, send a test beacon from your handheld and check for that callsign.
 
-## Usage
+For setup details, see the [operator quick start](docs/operator-quickstart.md) and [configuration reference](docs/configuration.md). If you’re new to packet radio, the [first APRS receiver guide](docs/learn/first-aprs-station.md) walks through decoding a packet with an RTL-SDR.
 
-### Receiving APRS from OpenWebRX+
+## Receiving APRS from OpenWebRX+
 
-OpenWebRX+ can publish decoded APRS reports to MQTT. By default, Sparky subscribes to an existing broker:
+To use an existing broker, configure Sparky to subscribe to the topic where OpenWebRX+ publishes APRS. This selects MQTT for reception. You can still use a sound card for transmission.
 
 ```yaml
 openwebrx-mqtt:
@@ -90,9 +59,7 @@ openwebrx-mqtt:
   password: ""
 ```
 
-With this enabled, MQTT replaces Sparky's RTL-SDR/sound-card receive decoder. Frames that contain a complete TNC2 packet are passed through the normal iGate and digipeater processing. The configured sound-card transmitter can still be used for RF transmission. Configure the broker and topic to match OpenWebRX+; its APRS report topic is usually `openwebrx/APRS`.
-
-To remove Mosquitto from the APRS receive path, enable Sparky's embedded broker and point OpenWebRX+ at `127.0.0.1:1884` (SSL off; it is a same-machine connection):
+To run without a separate broker, point the OpenWebRX+ MQTT publisher at `127.0.0.1:1884` with SSL off. Sparky’s embedded broker accepts anonymous loopback connections from the same host. The following example also enables ADS-B forwarding. Omit the `map-flights` section for an APRS-only station.
 
 ```yaml
 openwebrx-mqtt:
@@ -109,84 +76,45 @@ map-flights:
   topic: openwebrx/ADSB
 ```
 
-The embedded broker binds only to loopback and allows anonymous connections, so OpenWebRX+ must run on the same machine. The map.flights station name is sent as the MQTT username and the station key as its password over TLS. Sparky forwards only reports whose topic matches `map-flights.topic` and whose JSON mode is `ADSB`; APRS and other OpenWebRX+ reports stay on the local path. Use a distinct map.flights key for this Sparky connection and disable the old Mosquitto bridge using that key, since map.flights allows one active connection per station key.
+For continuous aircraft reports, enable background ADS-B decoding at 1090 MHz in OpenWebRX+. Sparky forwards reports with mode `ADSB` on the configured aircraft topic. It uses the station name and key to connect to map.flights over TLS. Disable any old bridge using the same station key to avoid competing connections.
 
-The feed sends aircraft reports as OpenWebRX+ produces them. The receiver must keep OpenWebRX+'s 1090 MHz ADS-B background decoder running continuously for a continuous feed. This removes the local Mosquitto hop from APRS processing and lets Sparky publish ADS-B directly; it does not change the time OpenWebRX+ takes to decode reports.
+The gateway logs a forwarding summary every minute, including reports received, completed MQTT publishes, errors, drops, and time since the last report. A completed QoS 0 publish records a local send. Check the map.flights station page to verify remote ingestion.
 
-When map.flights forwarding is enabled, Sparky logs a once-per-minute ADS-B forwarding summary with incoming reports, completed QoS 0 MQTT publishes, failures, rejected reports, queue drops, queue depth, connection state, and age of the last received report. A completed QoS 0 publish only means Sparky's MQTT client completed the send; MQTT does not confirm that map.flights displayed the aircraft. Check the station page separately for ingestion and display.
+## APRS-IS message gating
 
-### Build and run
+Once you can receive packets, set `station-callsign`, configure your APRS-IS server and passcode under `igate.aprsis`, and set `igate.enabled: true`. Restart Sparky to begin forwarding eligible RF packets. To send messages in the other direction, enable the transmitter and set `igate.message-gating: true`.
 
-```bash
-make build       # Build both binaries
-# Prepare bin/config.yml using the operator quick start before running.
-(cd bin && ./sparky)
-```
+Sparky gates a message to RF if it recently heard the recipient directly (one hour by default). It skips recipients already visible on APRS-IS and senders recently heard on RF. It waits two seconds for a local copy, suppresses duplicate Internet messages for one minute, and spaces RF messages at least five seconds apart. It uses APRS third-party format and `message-rf-path`, and includes a recent sender position when available.
 
-For service installation, follow the [operator quick start](docs/operator-quickstart.md) and review paths, permissions and config before running `make install-service`.
+Sparky uses `qAR` when a transmit-capable message gate uploads a packet heard directly from a recently heard local station. Other eligible uploads use `qAO`.
 
-`make build` also produces `bin/sparky-config`, the separate authenticated
-configuration interface. On Linux with systemd, opt into starting the UI
-at boot with `make install-config-service` **after** setting up its
-root-protected password environment file and non-root YAML access.
-The UI runs independently so gateway restarts do not kill the admin connection.
-See [configuration UI deployment](docs/web-config-deployment.md) for setup,
-least-privilege requirements, and non-systemd deployment notes.
+## Digipeating and beacons
 
-### Gateway systemd service and logs
+To repeat eligible packets over the air, configure the sound-card output and enable both `transmitter.enabled` and `enable-digipeater`. Set the digipeater aliases and path rules for your area. For a home WIDE1-1 fill-in, the alternate-table digipeater symbol with an `S` overlay advertises that role (for example, `=latNSlonW#...`).
 
-For a **new** Linux systemd installation, the `make install-service` target
-requires a non-root invoking account and will refuse to replace an existing
-gateway unit. New installations write logs to the system journal:
+RF and APRS-IS beacons have separate schedules. Sparky uses one primary RF schedule and defaults an empty RF path to `WIDE1-1`. It ignores `additional-rf-beacons`. To suppress your own Internet beacons while forwarding other stations, set `igate.beacon.disable-is-beacon: true`. The optional aprs.fi watchdog can schedule an RF beacon when your station’s last report exceeds `watchdog-max-age`. See the [beacon settings](docs/configuration.md#igatebeacon).
+
+## Running as a service
+
+On Linux, run `make install-service` as the intended non-root gateway account after reviewing the binary, configuration, and device permissions. The installer refuses to replace an existing unit. New installations log to the system journal:
 
 ```sh
 sudo journalctl -u sparky.service -f
 ```
 
-Read [gateway service security and migration](docs/gateway-systemd-security.md)
-before installation, especially if you have an existing service, USB/audio
-device permissions, or an older setup using `/var/log/aprs.log`.
-The legacy `scripts/aprs.logrotate` file applies only to installations that
-still use that file; it is **not** needed for new journald-based services.
+Restart the gateway after editing its configuration. For the bundled unit, run `sudo systemctl restart sparky.service`. See the [gateway installation and migration guide](docs/gateway-systemd-security.md).
 
-### APRS-IS message gating
+The authenticated configuration UI (`bin/sparky-config`) runs separately and defaults to loopback. To install its systemd unit, configure the password environment file and YAML permissions before running `make install-config-service`. Gateway restart from the UI requires explicit setup. The gateway also exposes optional health, readiness, and Prometheus metrics. See [UI deployment](docs/web-config-deployment.md) and [observability](docs/observability.md).
 
-Message gating is disabled by default. To enable it, set `igate.message-gating: true` and keep the transmitter enabled. The gateway remembers stations heard directly over RF and gates APRS-IS messages only to those stations while they remain within `local-station-timeout` (one hour by default). It also avoids gating when the sender was recently heard on RF or the destination is already visible on APRS-IS, suppresses messages recently heard on RF and duplicate Internet deliveries for `message-dedup-window` (one minute by default), waits `message-gate-delay` (two seconds by default) to detect a local RF copy or another i-gate's transmission, includes a recent sender position when available, and spaces RF messages using `message-rf-interval` (five seconds by default). Messages are sent to RF using APRS third-party packet format and the configured `message-rf-path`.
+<p align="center">
+  <img src="assets/sparky-radio-command-center.png" alt="Sparky operating a radio command center with APRS and ADS-B displays" width="850">
+</p>
 
-When message gating is disabled, RF packets sent back to APRS-IS use `qAO`. When it is enabled, they use `qAR` to advertise that the gateway can gate messages to recently heard RF stations. A transmitter used only for beacons or digipeating does not by itself make the gateway bidirectional.
+## Documentation and contributing
 
-### Beacon configuration tips
+- [Operator documentation](docs/README.md), [hardware compatibility](docs/hardware.md), [troubleshooting](docs/troubleshooting.md), and [upgrading an existing station](docs/upgrade.md)
+- [Radio learning guides](docs/learn/README.md)
+- [Architecture](docs/architecture.md), [engineering decisions](docs/engineering-decisions.md), and [performance baselines](docs/performance-baseline.md)
+- [Contributing](CONTRIBUTING.md), [issue tracker](https://github.com/oorrwullie/sparky/issues/new/choose), and [private security reporting](SECURITY.md)
 
-- A home fill-in digipeater should advertise itself with the WIDE1-1 overlay. Use the alternate table digipeater symbol paired with the overlay character `S` (e.g. `=latNSlonW#...`) to match [APRS Protocol Reference v1.0.1, Chapter 2](http://www.aprs.org/doc/APRS101.PDF).
-- Use a conservative beacon interval and path consistent with local APRS practice. Sparky currently supports the primary RF schedule; additional RF beacon entries are ignored. The current YAML parser defaults an empty primary beacon RF path to `WIDE1-1`; do not use `DIRECT` as a placeholder.
-- `igate.beacon.disable-is-beacon: true` suppresses the station's own Internet beacons without disabling RF-to-IS gating. RF-only beacons are visible on aprs.fi only if an appropriate gateway receives and forwards them.
-- Configuration changes are read at startup, so **restart the installed systemd unit** after editing `config.yml`; no rebuild is needed for configuration-only changes. Use `sudo systemctl restart sparky.service` for a new Sparky installation or `sudo systemctl restart aprs.service` for an existing installation that retains the original unit name.
-- If aprs.fi occasionally drops your IGate, enable `igate.beacon.aprsfi-verification` with your aprs.fi API key and set `watchdog-interval` (for example `30m`). The watchdog polls aprs.fi and, when your call hasn't been heard for longer than `watchdog-max-age` (defaults to twice the interval), it automatically schedules an RF beacon to refresh the map.
-
-## Renaming from go-igate
-
-The application, Go module, and GitHub repository have been renamed to **Sparky**. The canonical module path is `github.com/oorrwullie/sparky` (previously `github.com/oorrwullie/go-igate`). Existing clones can update their remote with:
-
-```bash
-git remote set-url origin https://github.com/oorrwullie/sparky.git
-```
-
-Update any Go imports or automation that use the old module path, and review systemd service names and binary paths before deployment. The program binary and included service template are already named `sparky`. This rename does not introduce new radio behavior; keep your existing `config.yml` and verify the service configuration for your installation.
-
-## Contributing
-
-You don't have to be an expert in Go or radio to help build Sparky. Bug reports, questions, documentation corrections, hardware experiments and code contributions are all welcome.
-
-- [Come help build Sparky!](CONTRIBUTING.md) — getting started, project principles and how to submit changes.
-- [Open an issue](https://github.com/oorrwullie/sparky/issues/new/choose) — report a problem, suggest an idea, share a station report or ask a question.
-- [Report security concerns privately](SECURITY.md).
-- [Community conduct](CODE_OF_CONDUCT.md) · [Contributor acknowledgments](CONTRIBUTORS.md).
-
-Even a small contribution can make Sparky better for the next person who comes along.
-
-## License
-
-Distributed under the MIT License. See `LICENSE` for more information.
-
-## Repository
-Project repository: [https://github.com/oorrwullie/sparky](https://github.com/oorrwullie/sparky)
+Sparky is distributed under the [MIT License](LICENSE).
