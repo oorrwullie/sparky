@@ -6,11 +6,15 @@
 
 # Sparky
 
-Sparky is a radio gateway written in Go for amateur radio operators. Its main job is to connect local APRS activity to the internet. APRS (Automatic Packet Reporting System) lets stations exchange short packets over the air, including positions, messages, and telemetry.
+Sparky is a general-purpose radio data gateway written in Go. It currently connects amateur radio stations to the APRS Internet Service and forwards ADS-B aircraft reports to map.flights.
+
+**Simple. Powerful. Fast.**
+
+New to radio? You can start by listening without an amateur radio license. The [radio learning guides](docs/learn/README.md) walk you through setting up a receiver and decoding your first packets.
 
 Sparky began as an RTL-SDR APRS iGate, inspired by [Ionosphere](https://github.com/cceremuga/ionosphere).
 
-For example, when a handheld sends a position beacon, a station running Sparky can hear it with an RTL-SDR or a radio connected to a sound card. Sparky can also take decoded packets from OpenWebRX+ over MQTT. As an **iGate**, it forwards eligible packets to the APRS Internet Service (APRS-IS), where services such as aprs.fi can pick them up. A receiver alone is enough to run this kind of station.
+APRS (Automatic Packet Reporting System) lets stations exchange positions, messages, and telemetry over the air. When a handheld sends a position beacon, a station running Sparky can hear it with an RTL-SDR or a radio connected to a sound card. Sparky can also take decoded packets from OpenWebRX+ over MQTT. As an **iGate**, it forwards eligible packets to the APRS Internet Service (APRS-IS), where services such as aprs.fi can pick them up. A receiver alone is enough to run this kind of station.
 
 With a sound-card output and a transmitting radio, Sparky can also serve as a **digipeater**. If the handheld’s packet path requests a repeat, Sparky can retransmit it so stations beyond the handheld’s range have a chance to hear it. The station can also send its own scheduled beacons and deliver eligible APRS-IS messages to stations it recently heard on the air.
 
@@ -91,7 +95,7 @@ Start Sparky from the directory containing its configuration.
 (cd bin && ./sparky)
 ```
 
-When a station transmits, look for its callsign in a `packet received: APRS:` line. If the channel is quiet, send a test beacon from your handheld and check for that callsign.
+When a station transmits, look for its callsign in a `packet received: APRS:` line. If the channel is quiet and you’re licensed to transmit on the local APRS frequency, you can send a test beacon from your handheld and check for its callsign.
 
 For the available settings and defaults, see the [configuration reference](docs/configuration.md). If you’re new to packet radio, the [first APRS receiver guide](docs/learn/first-aprs-station.md) walks through decoding a packet with an RTL-SDR.
 
